@@ -58,6 +58,8 @@ spec:
       app.kubernetes.io/instance: {{ .Release.Name }}
   template:
     metadata:
+      annotations:
+        checksum/diagnostics: {{ include (print $.Template.BasePath "/clickhouse-configmap.yaml") . | sha256sum }}
       labels:
         app.kubernetes.io/name: clickhouse
         app.kubernetes.io/instance: {{ .Release.Name }}
@@ -89,10 +91,19 @@ spec:
           volumeMounts:
             - name: clickhouse-data
               mountPath: /var/lib/clickhouse
+            - name: clickhouse-settings
+              mountPath: /etc/clickhouse-server/config.d/loom.xml
+              subPath: loom.xml
+            - name: clickhouse-settings
+              mountPath: /etc/clickhouse-server/users.d/loom-diagnostics.xml
+              subPath: profiles.xml
             - name: clickhouse-users
               mountPath: /etc/clickhouse-server/users.d/loom.xml
               subPath: loom.xml
       volumes:
+        - name: clickhouse-settings
+          configMap:
+            name: clickhouse-settings
         - name: clickhouse-users
           secret:
             secretName: clickhouse-users

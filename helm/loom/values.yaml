@@ -119,6 +119,12 @@ arango:
 
 clickstack:
   enabled: true
+  diagnostics:
+    logLevel: warning
+    retentionDays: 7
+    queryProfilingEnabled: false
+  backgroundPoolSize: 4
+  backgroundSchedulePoolSize: 16
   image:
     repository: clickhouse/clickhouse-server
     tag: 25.7-alpine

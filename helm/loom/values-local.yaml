@@ -9,6 +9,8 @@ server:
 # Wide dataframe loads need more than ClickHouse's small default cgroup.
 # Override these values per machine as needed.
 clickstack:
+  diagnostics:
+    retentionDays: 1
   resources:
     requests:
       cpu: 1
