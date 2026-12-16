@@ -1,0 +1,53 @@
+{{- if .Values.clickstack.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clickhouse-settings
+  labels:
+    {{- include "loom.labels" . | nindent 4 }}
+    app.kubernetes.io/component: clickhouse
+data:
+  loom.xml: |
+    <clickhouse>
+      <logger><level>{{ .Values.clickstack.diagnostics.logLevel }}</level></logger>
+      <background_pool_size>{{ .Values.clickstack.backgroundPoolSize }}</background_pool_size>
+      <background_schedule_pool_size>{{ .Values.clickstack.backgroundSchedulePoolSize }}</background_schedule_pool_size>
+      <merge_tree>
+        <number_of_free_entries_in_pool_to_execute_mutation>2</number_of_free_entries_in_pool_to_execute_mutation>
+        <number_of_free_entries_in_pool_to_lower_max_size_of_merge>2</number_of_free_entries_in_pool_to_lower_max_size_of_merge>
+        <number_of_free_entries_in_pool_to_execute_optimize_entire_partition>2</number_of_free_entries_in_pool_to_execute_optimize_entire_partition>
+      </merge_tree>
+      <total_memory_profiler_step>{{ ternary 4194304 0 .Values.clickstack.diagnostics.queryProfilingEnabled }}</total_memory_profiler_step>
+      {{- if .Values.clickstack.diagnostics.queryProfilingEnabled }}
+      <trace_log>
+        <ttl>event_date + INTERVAL {{ .Values.clickstack.diagnostics.retentionDays }} DAY DELETE</ttl>
+      </trace_log>
+      {{- else }}
+      <trace_log remove="1" />
+      {{- end }}
+      {{- range $table := list "text_log" "metric_log" "asynchronous_metric_log" "query_log" "query_thread_log" "query_views_log" "part_log" "processors_profile_log" }}
+      <{{ $table }}>
+        <ttl>event_date + INTERVAL {{ $.Values.clickstack.diagnostics.retentionDays }} DAY DELETE</ttl>
+        <flush_interval_milliseconds>60000</flush_interval_milliseconds>
+        {{- if eq $table "text_log" }}
+        <level>{{ $.Values.clickstack.diagnostics.logLevel }}</level>
+        {{- end }}
+        {{- if eq $table "metric_log" }}
+        <collect_interval_milliseconds>60000</collect_interval_milliseconds>
+        {{- end }}
+      </{{ $table }}>
+      {{- end }}
+    </clickhouse>
+  profiles.xml: |
+    <clickhouse>
+      <profiles>
+        <default>
+          <query_profiler_real_time_period_ns>{{ ternary 1000000000 0 .Values.clickstack.diagnostics.queryProfilingEnabled }}</query_profiler_real_time_period_ns>
+          <query_profiler_cpu_time_period_ns>{{ ternary 1000000000 0 .Values.clickstack.diagnostics.queryProfilingEnabled }}</query_profiler_cpu_time_period_ns>
+          <memory_profiler_step>{{ ternary 4194304 0 .Values.clickstack.diagnostics.queryProfilingEnabled }}</memory_profiler_step>
+          <memory_profiler_sample_probability>0</memory_profiler_sample_probability>
+          <log_query_threads>0</log_query_threads>
+        </default>
+      </profiles>
+    </clickhouse>
+{{- end }}
