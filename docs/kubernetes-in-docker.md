@@ -20,26 +20,17 @@ Ingress controllers needs to be deployed manually
 # Step 1. Create cluster
 
 ```bash
-cat <<EOF | kind create cluster --config=-
-kind: Cluster
-apiVersion: kind.x-k8s.io/v1alpha4
-nodes:
-- role: control-plane
-  kubeadmConfigPatches:
-  - |
-    kind: InitConfiguration
-    nodeRegistration:
-      kubeletExtraArgs:
-        node-labels: "ingress-ready=true"
-  extraPortMappings:
-  - containerPort: 80
-    hostPort: 80
-    protocol: TCP
-  - containerPort: 443
-    hostPort: 443
-    protocol: TCP
-EOF
+kind create cluster --config kind-config.yaml
 ```
+
+Run this command from the repository root. The kind configuration sets the
+controller-manager to prune terminal Pods once their cluster-wide count
+exceeds 200.
+
+For kubeadm-managed VMs using the v1beta3 configuration API, including
+`calypr-dev`, merge the [Pod garbage collection settings](kubeadm-pod-gc.yaml)
+into the existing `ClusterConfiguration` used by `kubeadm init --config`.
+Preserve the VM's existing networking and other controller-manager arguments.
 
 https://kind.sigs.k8s.io/docs/user/ingress/ 
 
